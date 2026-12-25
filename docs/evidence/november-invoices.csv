@@ -1,0 +1,6 @@
+patientid,visitdate,visitid,treatment,treatment_charge,monthly_total_due
+1,2026-11-09,101,Therapeutic exercise,60.00,160.00
+1,2026-11-09,101,Ultrasound therapy,40.00,160.00
+1,2026-11-09,101,Cold compression,25.00,160.00
+1,2026-11-16,102,Home exercise review,35.00,160.00
+2,2026-11-16,103,Therapeutic exercise,60.00,60.00

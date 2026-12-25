@@ -1,83 +1,40 @@
-# Riverside Physical Therapy Clinic Database
+# Riverside Physical Therapy Clinic
 
-A PostgreSQL portfolio project modelling patient visits, treatments, staff assignments and billing for a fictional physical therapy clinic.
+PostgreSQL database for a fictional clinic. It keeps patient visits, treatments, staff assignments and self-pay bills in one relational model.
 
-Originally developed as a Fall 2026 database design project at Western Connecticut State University. This portfolio edition adds documentation, demonstration queries and validation checks with AI-assisted preparation. All sample records are fictional; this is not a clinical production system.
+## Database design
 
-## Business problem
+There are seven main tables. `VisitTreatment` connects a visit to its treatment and therapist. `AideAssignment` records the time spent by an aide during a visit.
 
-A clinic needs to track which treatments patients receive, the staff who provide them, and the amounts charged. Changes to current treatment prices must not alter historical invoices. The system also needs consistent patient, visit and staffing records.
+[Full database diagram](docs/clinic-erd.png) | [Patient and visit relationship](docs/patient-visit.png)
 
-## Design
+![Patient and visit relationship](docs/patient-visit.png)
 
-Seven related tables separate patients, visits, treatments, therapist records, aides, visit-treatment lines and aide assignments.
+The treatment table holds the standard fee, but each visit records the actual charged fee separately. This means a later price change does not change the amount billed for an earlier visit.
 
-```mermaid
-erDiagram
-    PATIENT ||--o{ VISIT : attends
-    VISIT ||--o{ VISIT_TREATMENT : contains
-    TREATMENT ||--o{ VISIT_TREATMENT : specifies
-    THERAPIST ||--o{ VISIT_TREATMENT : provides
-    VISIT ||--o{ AIDE_ASSIGNMENT : has
-    AIDE ||--o{ AIDE_ASSIGNMENT : assists
-```
+## Reports
 
-| Table | Purpose |
-| --- | --- |
-| Patient | Identifies a patient and their mailing information |
-| Visit | Records appointment date, time, channel and payment category |
-| Treatment | Stores the current standard fee |
-| Therapist | Identifies providers by a unique licence reference |
-| VisitTreatment | Records treatment, provider and the actual fee charged |
-| Aide | Identifies assistants |
-| AideAssignment | Records time spent assisting during a visit |
+- Visit details with treatments, therapists and charges
+- Time spent by aides and total hours worked
+- Monthly self-pay invoices, excluding insured visits
+- Patients without visits and treatment usage ranking
+- Missing treatments, aide scheduling conflicts and out-of-visit assignments
 
-### Financial accuracy
+The original saved November report shows two self-pay invoices, for $160.00 and $60.00. [Invoice detail](docs/evidence/november-invoices.csv) and [treatment usage](docs/evidence/treatment-usage.csv) contain excerpts from those results.
 
-A treatment's **StandardFee** represents its current price. The separate **ChargedFee** in VisitTreatment represents the amount charged at the visit. Invoice queries sum recorded charges rather than looking up today's standard fees.
+## Running the database
 
-Example: an exercise treatment currently costs $60. If the standard fee changes to $75, previously recorded $60 charges remain $60.
+Create an empty PostgreSQL database in pgAdmin. Open Query Tool and run these files in order:
 
-### Data integrity
+1. [01_setup.sql](sql/01_setup.sql): tables and sample data
+2. [02_reports.sql](sql/02_reports.sql): visit, billing and staffing reports
+3. [03_billing_views.sql](sql/03_billing_views.sql): reusable invoice and audit views
+4. [04_checks.sql](sql/04_checks.sql): validation checks
 
-- Primary and foreign keys connect records and prevent orphaned references.
-- Unique constraints prevent duplicate therapist licence references and treatment names.
-- Check constraints reject negative fees, invalid visit types and reversed time intervals.
-- Fixed-precision numeric fields avoid binary floating-point rounding in monetary values.
-- The reporting script audits visits missing treatment lines and assignments outside a visit's time window. These cross-table rules are audited rather than fully enforced by the schema.
+The checks are run inside a transaction that rolls back. They test billing totals, fee changes, foreign keys and invalid appointment times. The GitHub Actions workflow is configured to run the scripts on PostgreSQL 16. See the Actions tab for its actual status.
 
-## How to run
+## Limits
 
-1. Install PostgreSQL and optionally pgAdmin.
-2. Create an empty database (for example, `riverside_demo`).
-3. Open its query tool and execute the files in this order:
+All records are fictional. The scheduling exception views identify problems but do not prevent every conflicting assignment. This is a database model, not a clinical records application or an insurance billing system.
 
-| File | Purpose |
-| --- | --- |
-| [01_setup.sql](sql/01_setup.sql) | Creates a dedicated schema, seven tables and demonstration records |
-| [02_reports.sql](sql/02_reports.sql) | Generates monthly self-pay billing details, totals, aide minutes and integrity audit results |
-| [03_validation.sql](sql/03_validation.sql) | Asserts expected invoice totals, price-snapshot behaviour and rejection of invalid data |
-
-The setup is intended for a new demo database. It does not drop existing tables. Use a fresh database for another clean run.
-
-## Expected demonstration results
-
-These are expected values derived from the included sample records, not results from a live production database.
-
-| Scenario | Expected |
-| --- | --- |
-| Patient 1, November 2026 self-pay invoice | $160.00 |
-| Patient 2, November 2026 self-pay invoice | $60.00 |
-| Patient 1, December 2026 self-pay invoice | $35.00 |
-| Patient 1 November invoice after changing a standard fee from $60 to $75 | Still $160.00 |
-| Missing treatment and out-of-window aide audits | No rows for the sample data |
-
-The portable schema and sample totals were cross-checked in an in-memory SQLite database; the PostgreSQL-specific reports and validation block still need to be run in PostgreSQL.
-
-The validation script raises an error if an assertion fails. Its temporary changes are rolled back at the end.
-
-## Scope and limitations
-
-This is a relational database demonstration, not a deployed electronic health record, insurance claims platform or compliant patient-data system. It uses synthetic records only. It does not implement access controls, production security, insurance adjudication or full enforcement of all scheduling rules.
-
-**Tools and methods:** PostgreSQL, SQL joins, aggregate queries, constraints, relational modelling and transaction-based validation.
+See [development notes](docs/design.md) for the original work, later additions and verification details.
