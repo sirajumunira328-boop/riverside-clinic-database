@@ -11,6 +11,17 @@ BEGIN
         WHERE PatientID = 1 AND invoice_month = DATE '2026-12-01') IS DISTINCT FROM 35.00 THEN
         RAISE EXCEPTION 'Incorrect sample invoice totals';
     END IF;
+    -- Check that two therapists cannot share a licence number.
+    BEGIN
+        INSERT INTO Therapist
+            (TherapistID, FirstName, LastName, LicenseNumber)
+        VALUES
+            (999, 'Test', 'Duplicate', 'TEST-PT-01');
+
+        RAISE EXCEPTION 'Duplicate therapist licence accepted';
+    EXCEPTION
+        WHEN unique_violation THEN NULL;
+    END;
 
     UPDATE Treatment SET StandardFee = 75 WHERE TreatmentID = 7;
     IF (SELECT amount_due FROM monthly_self_pay
