@@ -11,4 +11,4 @@ The original SQL and diagrams are retained. This version adds lookup indexes, a 
 - The recorded charge belongs to the treatment entry. It is not calculated again from the standard fee.
 - An aide may assist several visits, but assignments must not overlap on the same day.
 
-The archived outputs support the original sample results. The current sample values and portable query logic were checked locally. PostgreSQL-specific SQL and assertions must still be checked by the included workflow.
+All four SQL scripts passed automated testing on PostgreSQL 16 through GitHub Actions. The tests confirmed that existing invoices remain unchanged when treatment prices are updated. They also verified that the database rejects duplicate therapist licence numbers, negative fees, invalid patient references and incorrect appointment times. Additional checks identified overlapping aide assignments and scheduling conflicts.
